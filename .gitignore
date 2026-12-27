@@ -1,0 +1,5 @@
+orders.jsonl
+
+.venv/
+__pycache__/
+*.py[cod]
