@@ -1,6 +1,30 @@
 # Local café stream
 
-## Quick start without Docker
+## Live dashboard
+
+![Café Stream dashboard showing sales in AED, order values, drink mix and the latest orders](docs/dashboard.png)
+
+From the repository root, start the dashboard with Python 3.9 or newer.
+No packages, Docker or Kafka are required.
+
+```sh
+python3 dashboard.py
+```
+
+Open [the local dashboard](http://127.0.0.1:8765/) on the same computer.
+The screenshot above is a snapshot. The browser refreshes once per second.
+
+The server starts its own copy of `producer.py`. All tabs share the same
+simulated orders. Sales, order count, average value and drink mix cover the
+whole session. The chart shows the last 60 orders and the table shows the
+latest eight in UTC. Hover over a bar to inspect an order.
+
+**Pause view** freezes just that tab. **Resume** catches up with the stream.
+Press Ctrl+C in the terminal to stop the server and producer. Restarting
+resets the in-memory totals. The dashboard runs independently of the CLI
+pipeline and the optional Kafka topic.
+
+## Terminal demo without Docker
 
 Use Python 3.9 or newer. Open a terminal in the repository root and run the following command.
 The demo uses only the Python standard library and sends no data to BigQuery.

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Café Stream · Sales overview</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6ef;color:#163f36;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:0 24px 40px}
+header,section,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:22px 0;border-bottom:1px solid #d9ded4}
+.brand{font-size:22px;letter-spacing:-.7px;font-weight:700}
+.logo{background:#154938;border-radius:12px;padding:7px}
+button{background:white;border:1px solid #d3dcd3;border-radius:22px;color:inherit;padding:9px 16px;cursor:pointer;font:inherit;font-size:13px}
+#status{font-size:13px;font-weight:600}
+#status:before,i{display:inline-block;content:"";width:9px;height:9px;border-radius:100%;background:var(--dot,#27a879);margin-right:8px}
+h1{font:normal 42px Georgia;letter-spacing:-1.6px;margin:27px 0 5px}
+p,small,th{color:#64776f;font-size:14px;font-weight:400;margin:0}
+article{background:#fff;border:1px solid #dfe4da;border-radius:18px;padding:22px 25px;min-width:0}
+.stats,.graphs{display:grid;gap:16px;margin:18px 0;grid-template-columns:repeat(3,1fr)}
+.stats article:first-child{background:#114b3d;color:white}
+.stats article:first-child p{color:#c1e5cf}
+strong{display:block;font-size:34px;letter-spacing:-1px;margin-top:9px;font-weight:600}
+strong small{font-size:16px;color:inherit;letter-spacing:0}
+.graphs{grid-template-columns:1.8fr 1fr}
+h2{font-size:18px;margin:0;letter-spacing:-.4px}
+#chart{display:block;width:100%;margin-top:15px}
+.mix{justify-content:space-around;margin:34px 0 18px}
+#ring{border-radius:50%;width:138px;height:138px;display:grid;place-items:center}
+#ring div{background:white;border-radius:50%;width:96px;height:96px;display:grid;place-content:center;text-align:center}
+#ring b{font-size:25px}
+#legend{flex:1;max-width:170px}
+#legend div{margin:16px 0;font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:14px;text-align:left;font-size:14px}
+td,th{padding:11px 5px;border-bottom:1px solid #edf0ea}
+td:last-child,th:last-child{text-align:right}
+th{font-size:12px;letter-spacing:1px;text-transform:uppercase}
+@media(max-width:850px){.graphs{grid-template-columns:1fr}.mix{justify-content:center;gap:32px}}
+@media(max-width:630px){main{padding:0 12px}.stats{grid-template-columns:1fr;gap:8px}.stats article{display:flex;align-items:center;justify-content:space-between}strong{font-size:24px;margin:0}article{padding:16px 12px}h1{font-size:32px}.brand{font-size:17px}.row,.mix{gap:7px}td,th,small{font-size:12px}button{padding:8px}.logo{display:none}}
+</style>
+<main>
+<header><div class="row brand"><svg class="logo" width="40" height="40" viewBox="0 0 26 26" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><path d="M3 9h16v6a8 7 0 0 1-16 0zM19 10h2a4 4 0 0 1 0 8h-3M7 6c2-2-2-2 0-4m5 4c2-2-2-2 0-4"/></svg>Café Stream</div>
+<div class="row"><span id="status">Connecting</span><button id="pause">Pause view</button></div></header>
+<h1>Sales overview</h1><p>Simulated café orders · Current session</p>
+<div class="stats">
+<article><p>Total sales</p><strong id="sales">—</strong></article>
+<article><p>Orders received</p><strong id="number">—</strong></article>
+<article><p>Average order</p><strong id="average">—</strong></article>
+</div>
+<div class="graphs">
+<article><section><h2>Order value</h2><small>Last 60 orders · AED</small></section>
+<svg id="chart" viewBox="0 0 600 182" role="img" aria-label="Recent order values in AED"></svg></article>
+<article><section><h2>Drink mix</h2><small>All orders</small></section>
+<div class="row mix"><div id="ring"><div><b id="sum"></b><small>orders</small></div></div><div id="legend"></div></div></article>
+</div>
+<article><section><h2>Latest orders</h2><small>Newest first</small></section>
+<table><thead><tr><th>Order</th><th>Time (UTC)</th><th>Drink</th><th>Amount</th></tr></thead><tbody id="feed"></tbody></table></article>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const colors = {latte:'#14775e',espresso:'#e58a49',tea:'#aaca77'};
+const label = item => '<span><i style="--dot:'+colors[item]+'"></i>'+item[0].toUpperCase()+item.slice(1)+'</span>';
+const money = fils => '<small>AED</small> '+(fils/100).toFixed(2);
+function render({orders, counts, total}){
+  const n = Object.values(counts).reduce((a,b)=>a+b,0);
+  if (!n) return;
+  el('sales').innerHTML=money(total);
+  el('number').textContent=el('sum').textContent=n;
+  el('average').innerHTML=money(total/n);
+  let start=0, stops=[];
+  el('legend').innerHTML=Object.keys(colors).map(item=>{
+    const share=100*(counts[item]||0)/n;
+    stops.push(colors[item]+' '+start+'% '+(start+share)+'%');
+    start+=share;
+    return '<div class="row">'+label(item)+'<b>'+share.toFixed(1)+'%</b></div>';
+  }).join('');
+  el('ring').style.background='conic-gradient('+stops.join(',')+')';
+  let svg='';
+  for(let v=0;v<=15;v+=5){
+    const y=154-v*9;
+    svg+='<path stroke="#e7ebe6" d="M30 '+y+'h570"/><text x="2" y="'+(y+4)+'">'+v+'</text>';
+  }
+  orders.forEach((o,j)=>{
+    const h=o.amount_fils*.09, x=32+j*9.45;
+    svg+='<rect x="'+x+'" y="'+(154-h)+'" width="6.8" height="'+h+'" rx="3" fill="'+colors[o.item]+'"><title>#'+o.id+' '+o.item+' · AED '+(o.amount_fils/100).toFixed(2)+'</title></rect>';
+    if(j%15===0 || j===59) svg+='<text x="'+(j===59?565:x)+'" y="177">#'+o.id+'</text>';
+  });
+  el('chart').innerHTML='<g fill="#62796f" font-size="12">'+svg+'</g>';
+  el('feed').innerHTML=orders.slice(-8).reverse().map(o=>
+    '<tr><td>#'+o.id+'</td><td>'+o.time.slice(11,19)+'</td><td>'+label(o.item)+'</td><td>AED '+(o.amount_fils/100).toFixed(2)+'</td></tr>').join('');
+  statusText(Date.now()-Date.parse(orders.at(-1).time)>5000?'Stalled':'Live');
+}
+function statusText(text){
+  el('status').textContent=text;
+  el('status').style.setProperty('--dot',text==='Live'?'#27a879':'#e58a49');
+}
+let paused=false;
+async function update(){
+  if(paused) return;
+  try{
+    const data=await (await fetch('/orders')).json();
+    if(!paused) render(data);
+  }catch{if(!paused) statusText('Offline')}
+}
+el('pause').onclick=()=>{
+  paused=!paused;
+  el('pause').textContent=paused?'Resume':'Pause view';
+  if(paused) statusText('Paused'); else update();
+};
+update();
+setInterval(update,1000);
+</script>
+</html>
